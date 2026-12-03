@@ -104,7 +104,7 @@
         "https://arxiv.org/abs/2605.31557",
         "https://coai-iplab.github.io/research/forte2026egostream/"
       ],
-      "abstract": "Continuous episodic memory is a core capability for autonomous agents operating in dynamic, real-world environments, yet current streaming video benchmarks provide limited tools for diagnosing what models remember and for how long. We introduce EgoStream, a diagnostic benchmark for streaming episodic memory evaluation in egocentric vision. EgoStream organizes 2,245 curated questions along seven cognitive dimensions: detail, spatial, temporal, event, social, causal, and prospective memory. We introduce the Answer Validity Window (AVW), which specifies the temporal span an answer remains valid as the observed scene evolves. This allows us to expand the questions into 8,490 recall-conditioned evaluations, enabling controlled testing from instant to ultra-long-term recall while separating genuine model forgetting from natural world-state changes. We rigorously establish baseline performance through a unified streaming MLLM framework that compares several state-of-the-art memory-management mechanisms, covering sliding windows, attention sinks, KV-cache pruning, merging, adaptive head budgets, and offloading. Experiments on a unified Qwen3-VL backbone, with consistent trends on Molmo2-8B and InternVL3.5-8B, reveal that comparable aggregate accuracies mask starkly different memory profiles. For instance, token pruning preserves fine-grained details and temporal structure significantly better than token merging, adaptive head budgets yield the highest aggregate semantic accuracy, while quantized offloading rescues ultra-long-term recall. Ultimately, all in-cache memory policies operate well below real-time (>1s per frame), and top performing in-cache methods ceil at about 45% accuracy under a 9,804-token budget, exposing critical gaps in current architectures. EgoStream provides the diagnostic testbed needed to close these gaps.",
+      "abstract": "Continuous episodic memory is a core capability for autonomous agents operating in dynamic, real-world environments, yet current streaming video benchmarks provide limited tools for diagnosing what models remember and for how long. We introduce EgoStream, a diagnostic benchmark for streaming episodic memory evaluation in egocentric vision. EgoStream organizes 2,245 curated questions along seven cognitive dimensions: detail, spatial, temporal, event, social, causal, and prospective memory. We introduce the Answer Validity Window (AVW), which specifies the temporal span an answer remains valid as the observed scene evolves. This allows us to expand the questions into 8,490 recall-conditioned evaluations, enabling controlled testing from instant to ultra-long-term recall while separating genuine model forgetting from natural world-state changes. We rigorously establish baseline performance through a unified streaming MLLM framework that compares several state-of-the-art memory-management mechanisms, covering sliding windows, attention sinks, KV-cache pruning, merging, adaptive head budgets, and offloading. Experiments on a unified Qwen3-VL backbone, with consistent trends on Molmo2-8B and InternVL3.5-8B, reveal that comparable aggregate accuracies mask starkly different memory profiles. For instance, token pruning preserves fine-grained details and temporal structure significantly better than token merging, adaptive head budgets yield the highest aggregate semantic accuracy. Ultimately, all in-cache memory policies operate well below real-time (>1s per frame), and top performing in-cache methods ceil at about 50% accuracy under a 9,804-token budget, exposing critical gaps in current architectures. EgoStream provides the diagnostic testbed needed to close these gaps.",
       "keywords": "streaming video benchmark, episodic memory benchmark, egocentric video, video question answering, streaming multimodal LLM, video LLM memory, KV cache, KV-cache pruning, token merging, KV-cache offloading, Ada-KV, attention sinks, Answer Validity Window, recall regimes, Ego4D, EgoLife, EgoTempo, Multi-Hop EgoQA, HD-EPIC, NeurIPS 2026",
       "inLanguage": "en"
     },
@@ -330,7 +330,7 @@
           "name": "What do current models score on EgoStream?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "On Qwen3-VL-8B with a 9,804-token budget the best in-cache policies reach about 45% semantic accuracy (Ada-KV 45.88%, intra-frame cosine pruning 45.63%), against 29.53% for a plain sliding window and 25.42% for a text-only baseline; every in-cache policy runs slower than real time (more than 1 s per frame on an A100)."
+            "text": "On Qwen3-VL-8B with a 9,804-token budget the best in-cache policies reach about 50% semantic accuracy (Ada-KV 50.04%, inter-frame pseudo-attention pruning 49.73%), against 31.58% for a plain sliding window; no policy runs in real time (1 s per frame or more on an A100)."
           }
         },
         {
@@ -405,7 +405,7 @@
             <strong>KV-cache memory-management policies</strong> under one protocol.
           </p>
           <div class="release-banner" role="status">
-            <strong>CODE RELEASED</strong>
+            <strong>CODE &amp; DATA RELEASED</strong>
             <span>Framework, run configurations, data scripts and question annotations are on GitHub.</span>
           </div>
           <div class="hero-badges" aria-label="Core benchmark properties">
@@ -424,6 +424,12 @@
                 <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.16 1.18a10.99 10.99 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
               </svg>
               <span>Code on GitHub</span>
+            </a>
+            <a class="btn primary paper-link data-button" href="https://github.com/coai-iplab/EgoStream/tree/main/data/annotations" target="_blank" rel="noopener noreferrer" aria-label="EgoStream data: question annotations on GitHub">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2C7.03 2 3 3.57 3 5.5v13C3 20.43 7.03 22 12 22s9-1.57 9-3.5v-13C21 3.57 16.97 2 12 2Zm0 2c4.42 0 7 1.3 7 1.5S16.42 7 12 7 5 5.7 5 5.5 7.58 4 12 4Zm7 14.5c0 .2-2.58 1.5-7 1.5s-7-1.3-7-1.5v-2.58C6.6 16.6 9.17 17 12 17s5.4-.4 7-1.08v2.58Zm0-5c0 .2-2.58 1.5-7 1.5s-7-1.3-7-1.5v-2.58C6.6 11.6 9.17 12 12 12s5.4-.4 7-1.08v2.58Zm0-5c0 .2-2.58 1.5-7 1.5S5 8.7 5 8.5V7.92C6.6 8.6 9.17 9 12 9s5.4-.4 7-1.08V8.5Z" />
+              </svg>
+              <span>Data</span>
             </a>
             <a class="btn ghost paper-link" href="#cite">Cite</a>
             <a class="btn ghost paper-link" href="https://coai-iplab.github.io/research/forte2026egostream/" target="_blank" rel="noopener noreferrer">Co-AI page</a>
@@ -460,7 +466,7 @@
           <span>memory dimensions &times; recall regimes</span>
         </article>
         <article class="fact reveal">
-          <strong>45.3h</strong>
+          <strong>42.6h</strong>
           <span>maximum Answer Validity Window</span>
         </article>
       </div>
@@ -598,22 +604,22 @@
         <h2>Same accuracy, different memories.</h2>
         <p class="lead">
           Twenty-one memory-management policies were run on a frozen Qwen3-VL-8B under a 9,804-token
-          active-cache budget (1 FPS, 896&times;512 frames, single A100), with the ranking confirmed on
-          InternVL 3.5-8B and Molmo 2-8B.
+          active-cache budget (1 FPS, 896&times;512 frames, single A100), with the pruning-over-merging ranking confirmed
+          on InternVL 3.5-8B.
         </p>
       </div>
       <div class="insight reveal">
         <div>
           <p class="eyebrow">Key findings</p>
-          <h2>No in-cache policy exceeds about 45%.</h2>
+          <h2>No in-cache policy exceeds about 50%.</h2>
         </div>
         <div class="insight-list">
-          <p>A plain sliding window scores 29.53% semantic / 28.33% temporal accuracy; protecting the system prompt as sink tokens (StreamingVLM) lifts it to 44.74% / 39.05% at the same latency.</p>
-          <p>Adaptive head budgets (Ada-KV) give the best semantic average, 45.88%, with the best detail retention (57.04%); intra-frame cosine pruning reaches 45.63% with the best spatial retention (60.51%) at 2.28 s per frame.</p>
-          <p>Pruning beats merging on every backbone: discarding redundant tokens preserves fine-grained details and temporal structure, averaging blurs them (45.12% vs 41.87% with the pseudo-attention scorer).</p>
-          <p>Quantized offloading with retrieval (StreamingTOM) is the fastest policy, 1.43 s per frame, and rescues ultra-long-term recall (34.21%) at a small cost in average accuracy (42.86%).</p>
-          <p>Pre-prefill token compression (STC) reaches 47.18% semantic accuracy at 0.23 s per frame, above every in-cache policy; a text-only baseline scores 25.42%, chance level, so the questions cannot be solved from priors.</p>
-          <p>Budget matters with diminishing returns: 2.6K to 9.8K tokens raises semantic accuracy from 40.88% to 45.19%; 50.8K tokens peaks at 47.08% while nearly tripling processing time.</p>
+          <p>A plain sliding window scores 31.58% semantic / 30.42% temporal accuracy; protecting the system prompt as sink tokens (StreamingVLM) lifts it to 48.32% / 41.44% at the same latency (1.01 s per frame).</p>
+          <p>Adaptive head budgets (Ada-KV) give the best semantic average, 50.04%, with the best detail retention (61.55%); intra-frame pseudo-attention pruning gives the best spatial retention (61.77%) and the best temporal-recall average (44.49%).</p>
+          <p>Pruning beats merging on Qwen3-VL and InternVL 3.5: discarding redundant tokens preserves fine-grained details and temporal structure, averaging blurs them (48.62% vs 45.95% with the pseudo-attention scorer on Qwen3-VL).</p>
+          <p>Offloading with retrieval (ReKV) is the fastest policy that keeps evicted tokens, 1.82 s per frame, but trails in-cache pruning (44.55%); quantizing the offloaded cache does not close the gap (44.72% at 4.21 s per frame).</p>
+          <p>Long-term and ultra-long-term recall stay close to chance for every policy: at most 30.72% and 30.26%, against up to 61.79% for instant recall.</p>
+          <p>Budget matters with diminishing returns: 2.6K to 9.8K tokens raises semantic accuracy from 44.60% to 49.48%; 34.4K tokens adds only 1.6 points (51.05%, the peak) while peak GPU memory grows from 22.9 GB to 37.2 GB.</p>
         </div>
       </div>
     </section>
@@ -732,7 +738,7 @@ python run_single_video.py --config configs/single_video/qwen3vl_8b_prune_intra_
         </details>
         <details class="faq-item reveal">
           <summary><h3>What do current models score on EgoStream?</h3></summary>
-          <p>On Qwen3-VL-8B with a 9,804-token budget the best in-cache policies reach about 45% semantic accuracy (Ada-KV 45.88%, intra-frame cosine pruning 45.63%), against 29.53% for a plain sliding window and 25.42% for a text-only baseline; every in-cache policy runs slower than real time (more than 1 s per frame on an A100).</p>
+          <p>On Qwen3-VL-8B with a 9,804-token budget the best in-cache policies reach about 50% semantic accuracy (Ada-KV 50.04%, inter-frame pseudo-attention pruning 49.73%), against 31.58% for a plain sliding window; no policy runs in real time (1 s per frame or more on an A100).</p>
         </details>
         <details class="faq-item reveal">
           <summary><h3>Is the data available?</h3></summary>
