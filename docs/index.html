@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EgoStream: Streaming Episodic Memory Benchmark for Egocentric Video (NeurIPS 2026)</title>
-  <meta name="description" content="EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric video: 2,250 curated questions over seven memory dimensions, expanded into 8,528 recall-conditioned evaluations through the Answer Validity Window, plus a unified framework that compares KV-cache memory-management policies (sliding windows, attention sinks, token pruning, merging, adaptive head budgets, offloading) in streaming multimodal LLMs. NeurIPS 2026." />
+  <meta name="description" content="EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric video: 2,245 curated questions over seven memory dimensions, expanded into 8,490 recall-conditioned evaluations through the Answer Validity Window, plus a unified framework that compares KV-cache memory-management policies (sliding windows, attention sinks, token pruning, merging, adaptive head budgets, offloading) in streaming multimodal LLMs. NeurIPS 2026." />
   <meta name="keywords" content="streaming video benchmark, episodic memory benchmark, egocentric video, video question answering, streaming multimodal LLM, video LLM memory, KV cache, KV-cache pruning, token merging, KV-cache offloading, Ada-KV, attention sinks, Answer Validity Window, recall regimes, Ego4D, EgoLife, EgoTempo, Multi-Hop EgoQA, HD-EPIC, NeurIPS 2026" />
   <meta name="author" content="Rosario Forte, Giuseppe Lando, Antonino Furnari" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EgoStream" />
   <meta property="og:title" content="EgoStream: A Diagnostic Benchmark for Streaming Episodic Memory in Egocentric Vision" />
-  <meta property="og:description" content="2,250 curated questions over seven memory dimensions, expanded into 8,528 recall-conditioned evaluations through the Answer Validity Window. A unified framework to compare KV-cache memory policies in streaming video LLMs. NeurIPS 2026, Track on Evaluations and Datasets." />
+  <meta property="og:description" content="2,245 curated questions over seven memory dimensions, expanded into 8,490 recall-conditioned evaluations through the Answer Validity Window. A unified framework to compare KV-cache memory policies in streaming video LLMs. NeurIPS 2026, Track on Evaluations and Datasets." />
   <meta property="og:url" content="https://coai-iplab.github.io/EgoStream/" />
   <meta property="og:image" content="https://coai-iplab.github.io/EgoStream/assets/egostream-teaser.png" />
   <meta property="og:image:alt" content="Overview of the EgoStream benchmark: evidence moments, Answer Validity Windows, memory categories and recall regimes" />
@@ -104,7 +104,7 @@
         "https://arxiv.org/abs/2605.31557",
         "https://coai-iplab.github.io/research/forte2026egostream/"
       ],
-      "abstract": "Continuous episodic memory is a core capability for autonomous agents operating in dynamic, real-world environments, yet current streaming video benchmarks provide limited tools for diagnosing what models remember and for how long. We introduce EgoStream, a diagnostic benchmark for streaming episodic memory evaluation in egocentric vision. EgoStream organizes 2,250 curated questions along seven cognitive dimensions: detail, spatial, temporal, event, social, causal, and prospective memory. We introduce the Answer Validity Window (AVW), which specifies the temporal span an answer remains valid as the observed scene evolves. This allows us to expand the questions into 8,528 recall-conditioned evaluations, enabling controlled testing from instant to ultra-long-term recall while separating genuine model forgetting from natural world-state changes. We rigorously establish baseline performance through a unified streaming MLLM framework that compares several state-of-the-art memory-management mechanisms, covering sliding windows, attention sinks, KV-cache pruning, merging, adaptive head budgets, and offloading. Experiments on a unified Qwen3-VL backbone, with consistent trends on Molmo2-8B and InternVL3.5-8B, reveal that comparable aggregate accuracies mask starkly different memory profiles. For instance, token pruning preserves fine-grained details and temporal structure significantly better than token merging, adaptive head budgets yield the highest aggregate semantic accuracy, while quantized offloading rescues ultra-long-term recall. Ultimately, all in-cache memory policies operate well below real-time (>1s per frame), and top performing in-cache methods ceil at about 45% accuracy under a 9,804-token budget, exposing critical gaps in current architectures. EgoStream provides the diagnostic testbed needed to close these gaps.",
+      "abstract": "Continuous episodic memory is a core capability for autonomous agents operating in dynamic, real-world environments, yet current streaming video benchmarks provide limited tools for diagnosing what models remember and for how long. We introduce EgoStream, a diagnostic benchmark for streaming episodic memory evaluation in egocentric vision. EgoStream organizes 2,245 curated questions along seven cognitive dimensions: detail, spatial, temporal, event, social, causal, and prospective memory. We introduce the Answer Validity Window (AVW), which specifies the temporal span an answer remains valid as the observed scene evolves. This allows us to expand the questions into 8,490 recall-conditioned evaluations, enabling controlled testing from instant to ultra-long-term recall while separating genuine model forgetting from natural world-state changes. We rigorously establish baseline performance through a unified streaming MLLM framework that compares several state-of-the-art memory-management mechanisms, covering sliding windows, attention sinks, KV-cache pruning, merging, adaptive head budgets, and offloading. Experiments on a unified Qwen3-VL backbone, with consistent trends on Molmo2-8B and InternVL3.5-8B, reveal that comparable aggregate accuracies mask starkly different memory profiles. For instance, token pruning preserves fine-grained details and temporal structure significantly better than token merging, adaptive head budgets yield the highest aggregate semantic accuracy, while quantized offloading rescues ultra-long-term recall. Ultimately, all in-cache memory policies operate well below real-time (>1s per frame), and top performing in-cache methods ceil at about 45% accuracy under a 9,804-token budget, exposing critical gaps in current architectures. EgoStream provides the diagnostic testbed needed to close these gaps.",
       "keywords": "streaming video benchmark, episodic memory benchmark, egocentric video, video question answering, streaming multimodal LLM, video LLM memory, KV cache, KV-cache pruning, token merging, KV-cache offloading, Ada-KV, attention sinks, Answer Validity Window, recall regimes, Ego4D, EgoLife, EgoTempo, Multi-Hop EgoQA, HD-EPIC, NeurIPS 2026",
       "inLanguage": "en"
     },
@@ -117,7 +117,7 @@
         "EgoStream benchmark",
         "EgoStream streaming episodic memory benchmark"
       ],
-      "description": "EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric video: 2,250 curated questions over seven memory dimensions, expanded into 8,528 recall-conditioned evaluations through the Answer Validity Window, plus a unified framework that compares KV-cache memory-management policies (sliding windows, attention sinks, token pruning, merging, adaptive head budgets, offloading) in streaming multimodal LLMs. NeurIPS 2026.",
+      "description": "EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric video: 2,245 curated questions over seven memory dimensions, expanded into 8,490 recall-conditioned evaluations through the Answer Validity Window, plus a unified framework that compares KV-cache memory-management policies (sliding windows, attention sinks, token pruning, merging, adaptive head budgets, offloading) in streaming multimodal LLMs. NeurIPS 2026.",
       "url": "https://coai-iplab.github.io/EgoStream/",
       "sameAs": [
         "https://arxiv.org/abs/2605.31557",
@@ -188,7 +188,7 @@
         "accuracy per recall regime (instant to ultra-long-term)",
         "processing time per frame"
       ],
-      "size": "2,250 questions expanded into 8,528 recall-conditioned evaluations",
+      "size": "2,245 questions expanded into 8,490 recall-conditioned evaluations",
       "isBasedOn": [
         {
           "@type": "Dataset",
@@ -266,7 +266,7 @@
           "name": "What is EgoStream?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric vision, published at NeurIPS 2026 (Track on Evaluations and Datasets). It contains 2,250 curated questions about first-person videos, organised in seven memory dimensions and expanded into 8,528 recall-conditioned evaluations, together with a unified framework that compares KV-cache memory-management policies in streaming multimodal LLMs."
+            "text": "EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric vision, published at NeurIPS 2026 (Track on Evaluations and Datasets). It contains 2,245 curated questions about first-person videos, organised in seven memory dimensions and expanded into 8,490 recall-conditioned evaluations, together with a unified framework that compares KV-cache memory-management policies in streaming multimodal LLMs."
           }
         },
         {
@@ -314,7 +314,7 @@
           "name": "Which source datasets are the questions built from?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ego4D Episodic Memory VQA (498 questions), EgoLife (433), EgoTempo (425), Multi-Hop EgoQA (578) and HD-EPIC (316). Every question was validated by human annotators; videos stay with the original datasets and are never redistributed."
+            "text": "Ego4D Episodic Memory VQA (498 questions), EgoLife (428), EgoTempo (425), Multi-Hop EgoQA (578) and HD-EPIC (316). Every question was validated by human annotators; videos stay with the original datasets and are never redistributed."
           }
         },
         {
@@ -448,11 +448,11 @@
       </div>
       <div class="facts" aria-label="EgoStream benchmark facts">
         <article class="fact reveal">
-          <strong>2,250</strong>
+          <strong>2,245</strong>
           <span>human-validated memory questions</span>
         </article>
         <article class="fact reveal">
-          <strong>8,528</strong>
+          <strong>8,490</strong>
           <span>recall-conditioned evaluations</span>
         </article>
         <article class="fact reveal">
@@ -466,7 +466,7 @@
       </div>
       <div class="source-strip reveal" aria-label="Source datasets">
         <span>Ego4D Episodic Memory VQA &middot; 498</span>
-        <span>EgoLife &middot; 433</span>
+        <span>EgoLife &middot; 428</span>
         <span>EgoTempo &middot; 425</span>
         <span>Multi-Hop EgoQA &middot; 578</span>
         <span>HD-EPIC &middot; 316</span>
@@ -700,7 +700,7 @@ python run_single_video.py --config configs/single_video/qwen3vl_8b_prune_intra_
       <div class="faq-list">
         <details class="faq-item reveal">
           <summary><h3>What is EgoStream?</h3></summary>
-          <p>EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric vision, published at NeurIPS 2026 (Track on Evaluations and Datasets). It contains 2,250 curated questions about first-person videos, organised in seven memory dimensions and expanded into 8,528 recall-conditioned evaluations, together with a unified framework that compares KV-cache memory-management policies in streaming multimodal LLMs.</p>
+          <p>EgoStream is a diagnostic benchmark for streaming episodic memory in egocentric vision, published at NeurIPS 2026 (Track on Evaluations and Datasets). It contains 2,245 curated questions about first-person videos, organised in seven memory dimensions and expanded into 8,490 recall-conditioned evaluations, together with a unified framework that compares KV-cache memory-management policies in streaming multimodal LLMs.</p>
         </details>
         <details class="faq-item reveal">
           <summary><h3>Is EgoStream a streaming video benchmark?</h3></summary>
@@ -724,7 +724,7 @@ python run_single_video.py --config configs/single_video/qwen3vl_8b_prune_intra_
         </details>
         <details class="faq-item reveal">
           <summary><h3>Which source datasets are the questions built from?</h3></summary>
-          <p>Ego4D Episodic Memory VQA (498 questions), EgoLife (433), EgoTempo (425), Multi-Hop EgoQA (578) and HD-EPIC (316). Every question was validated by human annotators; videos stay with the original datasets and are never redistributed.</p>
+          <p>Ego4D Episodic Memory VQA (498 questions), EgoLife (428), EgoTempo (425), Multi-Hop EgoQA (578) and HD-EPIC (316). Every question was validated by human annotators; videos stay with the original datasets and are never redistributed.</p>
         </details>
         <details class="faq-item reveal">
           <summary><h3>How does EgoStream differ from EgoSchema, StreamingBench or EgoLifeQA?</h3></summary>

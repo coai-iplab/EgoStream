@@ -4,9 +4,9 @@
 
 ## Key facts
 
-- 2,250 human-validated questions from Ego4D Episodic Memory VQA (498), EgoLife (433), EgoTempo (425), Multi-Hop EgoQA (578) and HD-EPIC (316).
+- 2,245 human-validated questions from Ego4D Episodic Memory VQA (498), EgoLife (428), EgoTempo (425), Multi-Hop EgoQA (578) and HD-EPIC (316).
 - Seven memory dimensions: detail (what), spatial (where), temporal (when), event (how / did it occur), social (who), causal (why), prospective (what next).
-- Answer Validity Window (AVW): the span after the evidence during which the annotated answer stays valid; questions are expanded into 8,528 recall-conditioned evaluations sampled inside it.
+- Answer Validity Window (AVW): the span after the evidence during which the annotated answer stays valid; questions are expanded into 8,490 recall-conditioned evaluations sampled inside it.
 - Seven recall regimes: instant (0 s), short (0-5 s), short-mid (5-30 s), mid (30 s-3 min), mid-long (3-30 min), long (30 min-8 h), ultra-long (over 8 h), aligned with memory-consolidation timescales.
 - Protocol: streaming, query-agnostic ingestion at 1 FPS, 896x512 frames, 4-way multiple choice, accuracy per category and per regime, processing time per frame.
 - Framework: one KV-cache implementation with sliding window (FIFO), attention sinks, protected recent frames, intra/inter-frame pruning (cosine, pseudo-attention, value norm, sink-guided), token merging, Ada-KV adaptive head budgets, disk and int8 offloading with ReKV-style retrieval, StreamingTOM-like pipelines and STC pre-prefill compression; backbones Qwen3-VL-8B, InternVL 3.5-8B, Molmo 2-8B.

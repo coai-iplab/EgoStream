@@ -9,8 +9,8 @@
 **NeurIPS 2026, Track on Evaluations and Datasets** · [Paper (arXiv)](https://arxiv.org/abs/2605.31557) · [Project page](https://coai-iplab.github.io/EgoStream/)
 
 EgoStream measures *what* a streaming multimodal LLM remembers from a first-person video
-stream and *for how long*. 2,250 curated questions over seven memory dimensions (detail,
-spatial, temporal, event, social, causal, prospective) are expanded into 8,528
+stream and *for how long*. 2,245 curated questions over seven memory dimensions (detail,
+spatial, temporal, event, social, causal, prospective) are expanded into 8,490
 recall-conditioned evaluations through the **Answer Validity Window (AVW)**, which separates
 genuine forgetting from natural scene changes.
 
