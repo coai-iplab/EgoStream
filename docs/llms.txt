@@ -11,7 +11,7 @@
 - Protocol: streaming, query-agnostic ingestion at 1 FPS, 896x512 frames, 4-way multiple choice, accuracy per category and per regime, processing time per frame.
 - Framework: one KV-cache implementation with sliding window (FIFO), attention sinks, protected recent frames, intra/inter-frame pruning (cosine, pseudo-attention, value norm, sink-guided), token merging, Ada-KV adaptive head budgets, disk and int8 offloading with ReKV-style retrieval, StreamingTOM-like pipelines and STC pre-prefill compression; backbones Qwen3-VL-8B, InternVL 3.5-8B, Molmo 2-8B.
 - Headline results (Qwen3-VL-8B, 9,804-token budget): sliding window 29.53% semantic accuracy; + sink tokens (StreamingVLM) 44.74%; Ada-KV 45.88% (best in-cache); intra-frame cosine pruning 45.63%; StreamingTOM-style quantized offloading 42.86% at 1.43 s/frame with the best ultra-long recall; STC pre-prefill compression 47.18% at 0.23 s/frame; text-only baseline 25.42% (chance). All in-cache policies run slower than real time (more than 1 s per frame on an A100).
-- Status: code, run configurations and data scripts released under MIT; question annotations forthcoming; videos must be obtained from the source datasets.
+- Status: code, run configurations and data scripts released under MIT; question annotations released (data/annotations/); videos must be obtained from the source datasets.
 
 ## Links
 

@@ -1,6 +1,7 @@
 {
   "paths": {
     "annotations_file": "data/annotations/egostream_annotations.json",
+    "option_order_file": "data/annotations/egostream_option_order.json",
     "clip_base_path": "data/videos",
     "output_dir": "outputs",
     "prompt_path": "prompts/ingestion_prompt.txt"

@@ -84,6 +84,26 @@ def safe_name(x: str) -> str:
     return str(x).replace("/", "_").replace("\\", "_").replace(":", "_")
 
 
+# Folder of each source under --output-root. It is the "subfolder" field of the released
+# annotations, so the benchmark finds every video at <clip_base_path>/<subfolder>/<video_id>.mp4.
+RELEASE_SUBFOLDERS = {
+    "Ego4D": "Ego4D_EM_Test",
+    "EgoTempo": "EgoTempo",
+    "MultiHop-EgoQA": "MultiHop-EgoQA",
+    "HD-EPIC": "HD-EPIC",
+    "EgoLife": "EgoLife/A1_JAKE",
+}
+EGOLIFE_PERSON = "A1_JAKE"  # EgoStream uses the A1_JAKE wearer of lmms-lab/EgoLife
+
+
+def target_dir(output_root: Path, ann: dict[str, Any] | None = None, dataset: str | None = None) -> Path:
+    """Output folder of a video: the annotation's relative subfolder (or the release default)."""
+    sub = str((ann or {}).get("subfolder") or "").strip()
+    if not sub or Path(sub).is_absolute() or sub.startswith(("/", "\\")):
+        sub = RELEASE_SUBFOLDERS[dataset_norm(dataset or (ann or {}).get("dataset", ""))]
+    return output_root / sub
+
+
 def parse_trim(video_id: str) -> tuple[str, float, float] | None:
     m = TRIM_RE.match(video_id)
     if not m:
@@ -561,7 +581,7 @@ def materialize_ego4d_like(
                 if src:
                     break
 
-            dst = output_root / ds / "clips" / f"{safe_name(vid)}.mp4"
+            dst = target_dir(output_root, ann) / f"{safe_name(vid)}.mp4"
 
             if src is None:
                 print(f"[MISS] Ego4D-like source for trim not found: {vid}")
@@ -599,7 +619,7 @@ def materialize_ego4d_like(
                 if src:
                     break
 
-            dst = output_root / ds / "videos" / f"{safe_name(vid)}.mp4"
+            dst = target_dir(output_root, ann) / f"{safe_name(vid)}.mp4"
 
             if src is None:
                 print(f"[MISS] Ego4D-like video not found: {vid}")
@@ -630,18 +650,12 @@ def hf_download_egolife(
     dry_run: bool,
 ) -> Path:
     hf_root = download_root / "egolife_hf"
-    allow_patterns: list[str] = []
+    # The benchmark streams every EgoLife day from its first clip, so whole days are needed,
+    # not only the clips that carry a question.
+    days = sorted({day for day, _ in targets})
+    allow_patterns = [f"{EGOLIFE_PERSON}/{day}/*.mp4" for day in days]
 
-    for day, clip_id in sorted(targets):
-        allow_patterns.extend([
-            f"**/{day}/**/*{clip_id}*.mp4",
-            f"**/*{day}*{clip_id}*.mp4",
-            f"**/{day}/**/*{clip_id}*.metadata",
-        ])
-
-    allow_patterns = sorted(set(allow_patterns))
-
-    print(f"[INFO] EgoLife targets: {len(targets)}")
+    print(f"[INFO] EgoLife question clips: {len(targets)} in days {days} (downloading the full days)")
     print(f"[INFO] EgoLife HF allow_patterns: {len(allow_patterns)}")
 
     if dry_run:
@@ -673,65 +687,38 @@ def materialize_egolife(
     manifest: list[dict[str, Any]],
     missing: list[dict[str, Any]],
 ) -> None:
-    used = set()
+    """Link every clip of each needed EgoLife day to <output_root>/<subfolder>/<DAY>/."""
+    targets = collect_egolife_targets(annotations)
+    dst_root = target_dir(output_root, dataset="EgoLife")
 
-    for ann in annotations:
-        ds = dataset_norm(ann.get("dataset", ""))
-        if ds != "EgoLife":
+    for day in sorted({day for day, _ in targets}):
+        src_day = hf_root / EGOLIFE_PERSON / day
+        clips = sorted(src_day.glob("*.mp4")) if src_day.is_dir() else []
+        if dry_run:
+            print(f"[DRY] link/copy EgoLife day: {src_day} ({len(clips)} clips) -> {dst_root / day}")
             continue
 
-        vid = ann.get("video_id")
-        if not isinstance(vid, dict):
-            continue
+        for src in clips:
+            dst = dst_root / day / src.name
+            action = copy_or_link(src, dst, mode)
+            manifest.append({
+                "dataset": "EgoLife",
+                "type": "video",
+                "source": str(src),
+                "target": str(dst.relative_to(output_root)),
+                "day": day,
+                "action": action,
+            })
 
-        for recall_name, payload in vid.items():
-            if not isinstance(payload, dict):
-                continue
-
-            day = payload.get("day")
-            clip_id = payload.get("video_id")
-
-            if not day or not clip_id:
-                continue
-
-            key = (str(day), str(clip_id))
-            if key in used:
-                continue
-            used.add(key)
-
-            src = None
-            for p in hf_root.rglob("*.mp4"):
-                if str(day) in p.name and str(clip_id) in p.name:
-                    src = p
-                    break
-                if str(day) in str(p) and str(clip_id) in p.name:
-                    src = p
-                    break
-
-            if src is None:
+        present = {src.stem.split("_")[-1] for src in clips}
+        for target_day, clip_id in sorted(targets):
+            if target_day == day and str(clip_id) not in present:
                 print(f"[MISS] EgoLife file not found after HF download: {day}/{clip_id}")
                 missing.append({
                     "dataset": "EgoLife",
                     "day": day,
                     "video_id": clip_id,
                     "reason": "egolife_file_not_found_after_hf_download",
-                })
-                continue
-
-            dst = output_root / "EgoLife" / str(day) / src.name
-
-            if dry_run:
-                print(f"[DRY] link/copy EgoLife: {src} -> {dst}")
-            else:
-                action = copy_or_link(src, dst, mode)
-                manifest.append({
-                    "dataset": "EgoLife",
-                    "type": "video",
-                    "source": str(src),
-                    "target": str(dst.relative_to(output_root)),
-                    "day": day,
-                    "video_id": clip_id,
-                    "action": action,
                 })
 
 
@@ -836,7 +823,7 @@ def download_and_trim_hd_epic(
                 download_file_stream(url, raw_mp4)
 
         for full_id, start, end in clips:
-            dst = output_root / "HD-EPIC" / "clips" / f"{safe_name(full_id)}.mp4"
+            dst = target_dir(output_root, dataset="HD-EPIC") / f"{safe_name(full_id)}.mp4"
 
             if dry_run:
                 print(f"[DRY] trim HD-EPIC: {raw_mp4} [{start}, {end}] -> {dst}")
@@ -864,15 +851,8 @@ def download_and_trim_hd_epic(
 
 
 def write_annotation_subsets(annotations: list[dict[str, Any]], output_root: Path) -> None:
+    # A copy of the annotations the videos were built from; the video folders hold only videos.
     write_json(output_root / "all_annotations.json", annotations)
-
-    grouped = defaultdict(list)
-    for ann in annotations:
-        ds = dataset_norm(ann.get("dataset", "UNKNOWN"))
-        grouped[ds].append(ann)
-
-    for ds, items in grouped.items():
-        write_json(output_root / ds / "annotations" / "annotations.json", items)
 
 
 def main() -> None:
@@ -989,9 +969,12 @@ def main() -> None:
 
         readme = output_root / "README.md"
         readme.write_text(
-            """# Anonymous Review Dataset
+            """# EgoStream videos
 
-This release was generated from the annotation file.
+This folder was generated from the EgoStream annotation file by
+data/download/global_download_and_trim.py. Every video is stored at
+<this folder>/<subfolder>/<video_id>.mp4 (EgoLife: <subfolder>/<DAY>/<clip>.mp4), where
+<subfolder> is the field of the annotation; use this folder as clip_base_path.
 
 ## Sources
 

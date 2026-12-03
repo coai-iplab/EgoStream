@@ -13,26 +13,27 @@ their own licenses and access agreements:
 | EgoLife | Hugging Face (`lmms-lab/EgoLife`) | https://huggingface.co/datasets/lmms-lab/EgoLife |
 
 The scripts in `data/download/` read the EgoStream annotation file, download only the
-videos that are needed, trim them where required and write the final layout expected by
-the benchmark scripts (`clip_base_path` in the run configs):
+videos that are needed, trim them where required and write them to `data/videos/`, the
+`clip_base_path` already set in every run config. Each video lands at
+`data/videos/<subfolder>/<video_id>.mp4`, where `subfolder` is the field of the annotation:
 
 ```text
 data/
-├── annotations/egostream_annotations.json   # released separately (see data/annotations/README.md)
+├── annotations/egostream_annotations.json   # questions (see data/annotations/README.md)
+├── annotations/egostream_option_order.json  # official option order of every question
 ├── download/global_download_and_trim.py     # download + trim everything
 ├── download/dry_run_check_all_sources.py    # check availability without downloading
 ├── source_data/                             # raw downloads (git-ignored)
-└── trimmed_clips/                           # final clips + all_annotations.json (git-ignored)
+└── videos/                                  # final videos, = clip_base_path (git-ignored)
+    ├── Ego4D_EM_Test/<video_id>.mp4
+    ├── EgoTempo/<uid>_<start>_<end>.mp4
+    ├── MultiHop-EgoQA/<uid>_<start>_<end>.mp4
+    ├── HD-EPIC/<video>_<start>_<end>.mp4
+    └── EgoLife/A1_JAKE/DAY1 ... DAY7/DAYn_A1_JAKE_<clip>.mp4
 ```
 
-After the download finishes, point the run configs to the reconstructed data:
-
-```json
-"paths": {
-  "annotations_file": "data/trimmed_clips/all_annotations.json",
-  "clip_base_path": "data/trimmed_clips"
-}
-```
+No config change is needed after the download: the configs read the annotations from
+`data/annotations/` and the videos from `data/videos/`.
 
 The rest of this page is the step-by-step setup guide for the download scripts.
 
@@ -62,7 +63,8 @@ HD-EPIC:
   downloaded from the HD-EPIC endpoint, then trimmed according to video_id
 
 EgoLife:
-  downloaded from Hugging Face
+  downloaded from Hugging Face; the whole days of the A1_JAKE wearer that EgoStream uses
+  (DAY1-DAY7, about 6,300 clips), because the benchmark streams every day from its first clip
 ```
 
 ---
@@ -322,8 +324,8 @@ Recommended folders:
 data/source_data/
   raw downloaded source data
 
-data/trimmed_clips/
-  final reconstructed dataset with selected videos/clips and annotations
+data/videos/
+  final videos, laid out as <subfolder>/<video_id>.mp4 (the clip_base_path of the configs)
 ```
 
 Run the full pipeline:
@@ -332,7 +334,7 @@ Run the full pipeline:
 python data/download/global_download_and_trim.py \
   --annotations data/annotations/egostream_annotations.json \
   --download-root data/source_data \
-  --output-root data/trimmed_clips \
+  --output-root data/videos \
   --aws-profile ego4d
 ```
 
@@ -342,7 +344,7 @@ Run only Ego4D-source datasets:
 python data/download/global_download_and_trim.py \
   --annotations data/annotations/egostream_annotations.json \
   --download-root data/source_data \
-  --output-root data/trimmed_clips \
+  --output-root data/videos \
   --aws-profile ego4d \
   --skip-hd-epic \
   --skip-egolife
@@ -354,7 +356,7 @@ Run only EgoLife:
 python data/download/global_download_and_trim.py \
   --annotations data/annotations/egostream_annotations.json \
   --download-root data/source_data \
-  --output-root data/trimmed_clips \
+  --output-root data/videos \
   --skip-ego4d \
   --skip-hd-epic
 ```
@@ -365,7 +367,7 @@ Run only HD-EPIC:
 python data/download/global_download_and_trim.py \
   --annotations data/annotations/egostream_annotations.json \
   --download-root data/source_data \
-  --output-root data/trimmed_clips \
+  --output-root data/videos \
   --skip-ego4d \
   --skip-egolife
 ```
@@ -414,7 +416,7 @@ Example:
 python data/download/global_download_and_trim.py \
   --annotations data/annotations/egostream_annotations.json \
   --download-root data/source_data \
-  --output-root data/trimmed_clips \
+  --output-root data/videos \
   --aws-profile ego4d \
   --reencode-trim
 ```
@@ -436,7 +438,7 @@ data/source_data/hd_epic_raw/
 Existing final outputs are reused:
 
 ```text
-data/trimmed_clips/
+data/videos/
 ```
 
 For HD-EPIC and generated clips, files that already exist and have non-zero size are skipped.
@@ -452,28 +454,28 @@ For Ego4D, the Ego4D CLI is called with grouped UID files according to the detec
 After a successful run, inspect:
 
 ```text
-data/trimmed_clips/all_annotations.json
-data/trimmed_clips/manifest.json
-data/trimmed_clips/missing_files.json
-data/trimmed_clips/README.md
+data/videos/all_annotations.json
+data/videos/manifest.json
+data/videos/missing_files.json
+data/videos/README.md
 ```
 
 Check missing files:
 
 ```bash
-cat data/trimmed_clips/missing_files.json
+cat data/videos/missing_files.json
 ```
 
 Check generated manifest:
 
 ```bash
-head -200 data/trimmed_clips/manifest.json
+head -200 data/videos/manifest.json
 ```
 
 Check disk usage:
 
 ```bash
 du -sh data/source_data
-du -sh data/trimmed_clips
+du -sh data/videos
 ```
 

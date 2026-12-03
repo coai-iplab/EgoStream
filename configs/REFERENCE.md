@@ -76,7 +76,8 @@ These are not required by the single-video tester, but are used by the dataset/b
 | Field | Type | Used by | Meaning |
 |---|---:|---|---|
 | `annotations_file` | string | benchmark script | JSON annotation file for QA tasks. |
-| `clip_base_path` | string | benchmark script | Base directory where dataset videos are stored. |
+| `option_order_file` | string | benchmark script | Official option order of every question (`data/annotations/egostream_option_order.json`, rebuilt by `python -m src.option_order`). Defaults to that file when omitted. |
+| `clip_base_path` | string | benchmark script | Root of the downloaded videos; each video is read from `<clip_base_path>/<subfolder>/<video_id>.mp4`, with `subfolder` taken from the annotation. |
 | `output_dir` | string | benchmark script | Directory for generated prediction/metric files. |
 
 ---

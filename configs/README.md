@@ -18,6 +18,7 @@ Two kinds of configs live here:
 {
   "paths": {
     "annotations_file": "data/annotations/egostream_annotations.json",  // benchmark questions
+    "option_order_file": "data/annotations/egostream_option_order.json",  // official option order (src/option_order.py)
     "clip_base_path": "data/videos",     // root of the (trimmed) videos, see data/README.md
     "output_dir": "outputs",             // predictions go to outputs/<config name>/part_<rank>.json
     "prompt_path": "prompts/ingestion_prompt.txt"   // system prompt used while streaming

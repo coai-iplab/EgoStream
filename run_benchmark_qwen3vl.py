@@ -15,6 +15,7 @@ import subprocess
 import torch
 
 from src.utils import load_config, save_json, parse_prediction, set_all_seeds
+from src.option_order import OFFICIAL_ORDER_FILE, ordered_options
 from src.monitor import init_nvml, power_monitor_thread, get_cache_memory_size
 from src.model_loader import load_model
 from src.adakv_attention import configure_adakv_attention
@@ -29,7 +30,9 @@ os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
 os.environ["TORCH_USE_CUDA_DSA"] = "1"
 
 global_seed = 42
-EGOLIFE_NUM_RANKS = 8
+# EgoLife is one continuous stream: rank 0 ingests the whole week (DAY1 -> DAY7) without
+# ever resetting the cache; the other ranks share the remaining videos.
+EGOLIFE_RANK = 0
 EGOLIFE_TARGET_FPS = 0.5
 
 QUESTION_TIME_ORDER = [
@@ -129,45 +132,13 @@ def stable_bucket(key: str, num_buckets: int, seed: int = 42) -> int:
     return int(h, 16) % num_buckets
 
 
-def egolife_day_for_rank(rank):
-    """
-    Hardcoded EgoLife split for speed:
-
-    rank 0 -> DAY1
-    rank 1 -> DAY2
-    ...
-    rank 7 -> DAY8
-    """
-    return int(rank) + 1
-
-
-def egolife_target_day_assigned_to_rank(task, rank):
-    return day_number(task["egolife_day"]) == egolife_day_for_rank(rank)
-
-
-def first_clip_index_for_egolife_rank_day(ordered_clips, rank):
-    target_day_num = egolife_day_for_rank(rank)
-
-    for idx, clip_info in enumerate(ordered_clips):
-        if day_number(clip_info["day"]) >= target_day_num:
-            return idx
-
-    return len(ordered_clips)
-
-
 def split_tasks_by_rank(expanded_dataset, rank, world_size):
     """
-    Hardcoded split:
+    - rank 0 (EGOLIFE_RANK): all EgoLife questions, answered while streaming the whole
+      EgoLife week in order (DAY1 -> DAY7) with a single cache that is never reset;
+    - rank >= 1: the other videos, assigned by video_id.
 
-    - rank 0..7: EgoLife, one day per rank:
-        rank 0 -> DAY1
-        rank 1 -> DAY2
-        ...
-        rank 7 -> DAY8
-
-    - rank >= 8: normal videos, assigned by video_id.
-
-    This avoids the old slow setup where rank 0 processed all EgoLife days.
+    With world_size == 1 the single rank does both.
     """
     normal_tasks = [x for x in expanded_dataset if not x.get("is_egolife", False)]
     egolife_tasks = [x for x in expanded_dataset if x.get("is_egolife", False)]
@@ -191,21 +162,18 @@ def split_tasks_by_rank(expanded_dataset, rank, world_size):
     rank = int(rank)
 
     # ------------------------------------------------------------
-    # EgoLife ranks: 0..7, one day per rank.
+    # EgoLife rank: the whole week as one stream.
     # ------------------------------------------------------------
-    if rank < EGOLIFE_NUM_RANKS:
-        my_egolife_tasks = [
-            task for task in egolife_tasks
-            if egolife_target_day_assigned_to_rank(task, rank)
-        ]
+    if rank == EGOLIFE_RANK:
+        my_egolife_tasks = list(egolife_tasks)
         my_dataset = my_egolife_tasks
         my_dataset.sort(key=build_task_sort_key)
         return my_dataset, [], my_egolife_tasks, len(ordered_video_keys)
 
     # ------------------------------------------------------------
-    # Normal ranks: rank >= 8.
+    # Normal ranks: rank >= 1.
     # ------------------------------------------------------------
-    normal_rank_start = EGOLIFE_NUM_RANKS
+    normal_rank_start = EGOLIFE_RANK + 1
     normal_rank_count = max(1, world_size - normal_rank_start)
 
     my_normal_tasks = []
@@ -253,9 +221,11 @@ def resolve_video_path(paths, element, print_fn):
 
 
         if subfolder:
+            # annotation subfolders are relative to clip_base_path (a leading "/" is tolerated)
+            relative_subfolder = subfolder.lstrip("/\\")
             candidate_paths.extend([
-                os.path.join(clip_base, subfolder, video_filename),
-                os.path.join(clip_base, subfolder, video_id, video_filename),
+                os.path.join(clip_base, relative_subfolder, video_filename),
+                os.path.join(clip_base, relative_subfolder, video_id, video_filename),
             ])
 
     if subfolder:
@@ -283,17 +253,31 @@ def resolve_video_path(paths, element, print_fn):
 
 
 def resolve_egolife_base_path(paths, egolife_tasks):
-    clip_base_path = os.path.expandvars(str(paths.get("clip_base_path", "")).strip())
-    if clip_base_path and Path(clip_base_path).exists():
-        return clip_base_path
+    """Directory that holds the EgoLife DAY*/ folders.
 
-    for task in egolife_tasks:
-        subfolder = os.path.expandvars(str(task.get("subfolder", "")).strip())
-        if subfolder and Path(subfolder).exists():
-            return subfolder
+    Tried in order: <clip_base_path>/<subfolder> (the released layout, e.g.
+    data/videos/EgoLife/A1_JAKE), clip_base_path itself, then the subfolder as given.
+    """
+    clip_base_path = os.path.expandvars(str(paths.get("clip_base_path", "")).strip())
+    subfolders = list(dict.fromkeys(
+        os.path.expandvars(str(task.get("subfolder", "")).strip()) for task in egolife_tasks
+    ))
+    subfolders = [s for s in subfolders if s]
+
+    candidates = []
+    if clip_base_path:
+        candidates.extend(os.path.join(clip_base_path, s.lstrip("/\\")) for s in subfolders)
+        candidates.append(clip_base_path)
+    candidates.extend(subfolders)
+
+    for candidate in candidates:
+        base = Path(candidate)
+        if base.is_dir() and any(p.is_dir() and p.name.upper().startswith("DAY") for p in base.iterdir()):
+            return candidate
 
     raise FileNotFoundError(
-        "Unable to resolve EgoLife base path. Set paths.clip_base_path or provide a valid subfolder in annotations."
+        "Unable to resolve the EgoLife base path (a folder with DAY1/ ... DAY7/). "
+        f"Tried: {candidates}. Set paths.clip_base_path to the video root (see data/README.md)."
     )
 
 
@@ -374,20 +358,25 @@ def clone_cache_for_question(master_cache):
     return q_cache
 
 
-def build_mcqa_prompt_and_options(element, shuffle_cfg=None):
+def build_mcqa_prompt_and_options(element, shuffle_cfg=None, order_file=OFFICIAL_ORDER_FILE):
+    """MCQA prompt with the official option order (src/option_order.py).
+
+    `shuffle_experiment: {"enabled": true, "seed": N}` replaces it with a per-question seeded
+    shuffle, only for option-order robustness studies; `shuffle_experiment.order_file` points
+    to another fixed order file.
+    """
     question = element["question"]
     correct_answer = element.get("correct_answer", element.get("answer"))
-    options = list(element.get("wrong_answers", [])) + [correct_answer]
-    shuffle_seed = None
-    if isinstance(shuffle_cfg, dict) and shuffle_cfg.get("enabled", False):
-        shuffle_seed = int(shuffle_cfg.get("seed", global_seed))
+    shuffle_cfg = shuffle_cfg if isinstance(shuffle_cfg, dict) else {}
 
-    if shuffle_seed is None:
-        random.shuffle(options)
-    else:
-        annotation_id = element.get("annotation_id", "")
-        rng = random.Random(f"{shuffle_seed}::{annotation_id}")
+    if shuffle_cfg.get("order_file"):
+        options = ordered_options(element, shuffle_cfg["order_file"])
+    elif shuffle_cfg.get("enabled", False):
+        options = list(element.get("wrong_answers", [])) + [correct_answer]
+        rng = random.Random(f"{int(shuffle_cfg.get('seed', global_seed))}::{element.get('annotation_id', '')}")
         rng.shuffle(options)
+    else:
+        options = ordered_options(element, order_file)
 
     options_text = "".join([f"{i+1}) {opt}\n" for i, opt in enumerate(options)])
     prompt_text = f"Question: {question}\nOptions:\n{options_text}Reply with number only."
@@ -402,10 +391,15 @@ def build_option_order_metadata(options, correct_answer, shuffle_cfg=None):
         "correct_label": OPTION_LABELS[correct_idx] if 0 <= correct_idx < len(OPTION_LABELS) else "N/A",
         "correct_answer_text": correct_answer,
     }
-    if isinstance(shuffle_cfg, dict) and shuffle_cfg.get("enabled", False):
+    shuffle_cfg = shuffle_cfg if isinstance(shuffle_cfg, dict) else {}
+    if shuffle_cfg.get("order_file"):
+        metadata["run_id"] = f"order_{os.path.basename(shuffle_cfg['order_file'])}"
+    elif shuffle_cfg.get("enabled", False):
         seed = int(shuffle_cfg.get("seed", global_seed))
         metadata["run_id"] = f"seed_{seed}"
         metadata["shuffle_seed"] = seed
+    else:
+        metadata["run_id"] = "official_order"
     return metadata
 
 
@@ -845,6 +839,7 @@ def main():
     model_cfg = config.get("model", {})
     cache_cfg = config.get("cache", {})
     shuffle_cfg = config.get("shuffle_experiment", {})
+    option_order_file = paths.get("option_order_file", OFFICIAL_ORDER_FILE)
 
     if not vid_params.get("use_sliding_window", False):
         raise RuntimeError("This script supports only sliding-window mode.")
@@ -891,9 +886,9 @@ def main():
             if args.world_size <= 1:
                 assigned_rank = 0
             elif item.get("is_egolife", False):
-                assigned_rank = day_number(item["egolife_day"]) - 1
+                assigned_rank = EGOLIFE_RANK
             else:
-                normal_rank_start = EGOLIFE_NUM_RANKS
+                normal_rank_start = EGOLIFE_RANK + 1
                 normal_rank_count = max(1, args.world_size - normal_rank_start)
                 assigned_rank = normal_rank_start + stable_bucket(
                     vid,
@@ -925,10 +920,10 @@ def main():
     )
     if args.world_size <= 1:
         print(f"[Rank {args.rank}] EgoLife tasks assigned to this rank: {len(my_egolife_tasks_split)}")
-    elif args.rank < EGOLIFE_NUM_RANKS:
+    elif args.rank == EGOLIFE_RANK:
         print(
             f"[Rank {args.rank}] Worker type: EgoLife | "
-            f"day=DAY{egolife_day_for_rank(args.rank)} | "
+            f"days=whole week, one continuous stream | "
             f"target_fps={EGOLIFE_TARGET_FPS} | "
             f"assigned_egolife_tasks={len(my_egolife_tasks_split)}"
         )
@@ -1145,6 +1140,7 @@ def main():
                         question, correct_answer, options, mcqa_prompt_text = build_mcqa_prompt_and_options(
                             element,
                             shuffle_cfg=shuffle_cfg,
+                            order_file=option_order_file,
                         )
                         open_ended_prompt_text = build_open_ended_prompt(element)
 
@@ -1330,16 +1326,7 @@ def main():
         print(f"[Rank {args.rank}] EgoLife target clips: {len(ordered_targets)}")
 
         master_cache = None
-        if args.world_size > 1 and args.rank < EGOLIFE_NUM_RANKS:
-            first_rank_clip_idx = first_clip_index_for_egolife_rank_day(ordered_clips, args.rank)
-            current_clip_idx = first_rank_clip_idx - 1
-            print(
-                f"[Rank {args.rank}] EgoLife ingestion starts from "
-                f"DAY{egolife_day_for_rank(args.rank)} | "
-                f"first_clip_idx={first_rank_clip_idx}"
-            )
-        else:
-            current_clip_idx = -1
+        current_clip_idx = -1  # always stream from the first clip of DAY1
         cumulative_frame_times = []
         cumulative_cache_size_history = []
         cumulative_ingestion_time_sec = 0.0
@@ -1427,6 +1414,7 @@ def main():
                     question, correct_answer, options, mcqa_prompt_text = build_mcqa_prompt_and_options(
                         element,
                         shuffle_cfg=shuffle_cfg,
+                        order_file=option_order_file,
                     )
                     open_ended_prompt_text = build_open_ended_prompt(element)
                     until_second = element.get("absolute_question_time_sec")

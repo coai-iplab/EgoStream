@@ -32,7 +32,7 @@ offloading and quantized offloading, pre-prefill compression) on three backbones
 | Run configurations for every row of Tables 4, 5, 6 and 11 | released (`configs/`) |
 | Evaluation script (accuracy per semantic category and recall regime) | released (`evaluate.py`) |
 | Data download and clip reconstruction scripts | released (`data/download/`) |
-| Question annotations (2,250 questions / 8,528 evaluations) | **coming soon** (`data/annotations/`) |
+| Question annotations and the official option order | released (`data/annotations/`) |
 | Project page | `docs/` (served with GitHub Pages) |
 
 Videos are never redistributed: see [`data/README.md`](data/README.md) for how to obtain
@@ -121,12 +121,12 @@ for c in configs/single_video/smoke/qwen3vl_2b_*.json; do python run_single_vide
 
 ## Running the benchmark
 
-1. **Annotations.** Place the EgoStream annotation file at
-   `data/annotations/egostream_annotations.json` (release pending, see
+1. **Annotations.** `data/annotations/egostream_annotations.json` and the official option
+   order `data/annotations/egostream_option_order.json` ship with the repository (see
    [`data/annotations/README.md`](data/annotations/README.md)).
-2. **Videos.** Follow [`data/README.md`](data/README.md). The download script writes the
-   trimmed clips and an `all_annotations.json` with resolved video paths; point
-   `paths.annotations_file` and `paths.clip_base_path` of the configs to that folder.
+2. **Videos.** Follow [`data/README.md`](data/README.md). The download script writes every
+   video to `data/videos/<subfolder>/<video_id>.mp4`, the `clip_base_path` already set in the
+   configs.
 3. **Run** from the repository root (paths in benchmark configs are relative to it):
 
 ```bash
@@ -140,12 +140,15 @@ with an explicit error otherwise.
 
 **Parallel runs.** Every runner shards the videos across processes with
 `--rank i --world_size N` (one GPU per process, for example one Slurm job-array task per
-rank). Predictions are written to `outputs/<config name>/part_<rank>.json` and runs resume
+rank). EgoLife is a single stream: rank 0 ingests the whole week (DAY1 to DAY7, 0.5 FPS)
+with one cache that is never reset and answers every EgoLife question along the way, while
+ranks 1 and up share the other videos. Predictions are written to `outputs/<config name>/part_<rank>.json` and runs resume
 from existing parts; `scripts/rebucket_outputs.py` re-shards existing parts when the world
 size changes.
 
 **Protocol** (Appendix C.1): 1 FPS, frames resized to 896x512, sliding window of 16 frames
-with stride 16, temperature 0.01, top-p 0.9, options shuffled once with seed 42. The default
+with stride 16, temperature 0.01, top-p 0.9, one fixed option order per question for every
+model and run (`src/option_order.py`, correct-answer position balanced per recall regime). The default
 budget is 8,192 mutable tokens plus the sink (system prompt) and hat (two most recent
 frames) regions, i.e. the 9,804-token budget of the paper.
 
@@ -155,7 +158,7 @@ frames) regions, i.e. the 9,804-token budget of the paper.
 python evaluate.py --inference-root outputs --annotations data/annotations/egostream_annotations.json
 ```
 
-The script reads every `outputs/<experiment>/part_*.json`, scores the 4-way multiple-choice
+The script reads every `outputs/<experiment>/part_*.json`, scores the multiple-choice (4 or 5 options)
 answers and writes `outputs/evaluation_summary.xlsx` with accuracy per semantic category
 (SPAT, TEMP, DETL, EVNT, SOC, CAUS, PROS) and per recall regime (instant, short, short-mid,
 mid, mid-long, long, ultra-long), plus the macro averages and per-frame processing time.
